@@ -1,106 +1,50 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Nairobi Roleplay — First Build</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Nairobi Roleplay — Build 01</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#87b7d7;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}canvas{display:block}
-#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 2px 5px #0009}
-#brand{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:14px;font-weight:800;letter-spacing:.06em;font-size:13px;background:#1119;padding:8px 11px;border:1px solid #ffffff25;border-radius:10px}
-#tip{position:absolute;top:58px;left:14px;font-size:12px;background:#1118;padding:7px 10px;border-radius:8px;color:#f2f5f7}
-#full{pointer-events:auto;position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 12px);border:1px solid #ffffff50;background:#111a;color:white;border-radius:10px;padding:9px 12px;font-weight:700}
-#joystick{pointer-events:auto;position:absolute;bottom:calc(env(safe-area-inset-bottom) + 24px);left:24px;width:130px;height:130px;border-radius:50%;background:#1114;border:2px solid #ffffff50;touch-action:none}
-#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%);border-radius:50%;background:#e7eef2b8;border:2px solid #fff9;box-shadow:0 3px 12px #0003}
-#portrait{display:none;position:fixed;inset:0;background:#0c1723;color:#fff;z-index:10;align-items:center;justify-content:center;text-align:center;padding:30px;font-weight:700}
-@media (orientation:portrait){#portrait{display:flex}}
-</style>
-</head>
-<body>
-<div id="portrait">Rotate your phone to landscape to play Nairobi Roleplay.</div>
-<div id="hud">
-<div id="brand">NAIROBI ROLEPLAY <span style="opacity:.7;font-weight:500">· BUILD 01</span></div>
-<div id="tip">Joystick: move · Drag screen: look around</div>
-<button id="full">⛶ Fullscreen</button>
-<div id="joystick"><div id="knob"></div></div>
-</div>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#89bfe4;font-family:system-ui,sans-serif;touch-action:none}canvas{position:fixed;inset:0;display:block;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 2px 5px #0009;z-index:2}
+#brand{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:12px;font-size:12px;font-weight:800;letter-spacing:.05em;background:#121a25bb;padding:8px 10px;border-radius:9px}
+#status{position:absolute;left:12px;top:54px;max-width:80vw;background:#121a25bb;padding:7px 10px;border-radius:8px;font-size:12px}
+#full{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 10px);pointer-events:auto;background:#121a25bb;color:#fff;border:1px solid #ffffff66;border-radius:9px;padding:9px 12px;font-weight:700}
+#joy{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 18px);left:20px;width:126px;height:126px;border-radius:50%;background:#1114;border:2px solid #ffffff55;pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:50px;height:50px;transform:translate(-50%,-50%);border-radius:50%;background:#e9f1f4bb;border:2px solid #fff9}
+#error{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90%,420px);padding:16px;border-radius:12px;background:#151b25;color:#fff;text-shadow:none;pointer-events:auto}
+#error strong{display:block;margin-bottom:8px}#error button{margin-top:10px;padding:8px 12px}
+#rotate{display:none;position:fixed;inset:0;z-index:5;background:#101b27;color:white;align-items:center;justify-content:center;text-align:center;padding:24px}
+@media(orientation:portrait){#rotate{display:flex}}
+</style></head><body>
+<div id="rotate">Rotate your phone to landscape to play.</div>
+<div id="hud"><div id="brand">NAIROBI ROLEPLAY · BUILD 01</div><div id="status">Loading 3D world…</div><button id="full">⛶ Fullscreen</button><div id="joy"><div id="knob"></div></div><div id="error"><strong>3D world failed to start</strong><span id="errtxt">Please check your internet connection and try reloading.</span><br><button onclick="location.reload()">Retry</button></div></div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
-
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x91c6e7);
-scene.fog=new THREE.Fog(0x91c6e7,90,330);
-const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,500);
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=false;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-document.body.appendChild(renderer.domElement);
-
-scene.add(new THREE.HemisphereLight(0xd9efff,0x657044,2));
-const sun=new THREE.DirectionalLight(0xffe3bb,2.0);sun.position.set(-40,70,30);scene.add(sun);
-
-const mat=(color)=>new THREE.MeshLambertMaterial({color});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),mat(0x68885b));ground.rotation.x=-Math.PI/2;ground.position.y=-.06;scene.add(ground);
-// road network, crossings, and sidewalks
-function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.05,d),mat(0x35383b));m.position.set(x,.01,z);scene.add(m)}
-road(0,0,16,360);road(0,0,360,16);
-road(42,0,12,360);road(-42,0,12,360);road(0,42,360,12);road(0,-42,360,12);
-function sidewalk(x,z,w,d){const m=new THREE.Mesh(new BoxGeometry(w,.12,d),mat(0xb2b0a4));m.position.set(x,.07,z);scene.add(m)}
-const BoxGeometry=THREE.BoxGeometry;
-sidewalk(10,0,3,360);sidewalk(-10,0,3,360);sidewalk(0,10,360,3);sidewalk(0,-10,360,3);
-// dashed center lines
-const dashMat=mat(0xd4c77b);
-for(let i=-170;i<170;i+=14){const a=new THREE.Mesh(new BoxGeometry(.22,.04,5),dashMat);a.position.set(0,.06,i);scene.add(a);const b=new THREE.Mesh(new BoxGeometry(5,.04,.22),dashMat);b.position.set(i,.06,0);scene.add(b)}
-// simple city blocks: low-rise and office silhouettes with variation
-let seed=14;function rand(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646}
-const colors=[0xd1c7b5,0xaaa9a1,0xb7c0c4,0x8c978e,0xe0d4bd,0x9a9d9f];
-for(let x=-145;x<=145;x+=24){for(let z=-145;z<=145;z+=24){
- if(Math.abs(x)<24||Math.abs(z)<24||Math.abs(Math.abs(x)-42)<10||Math.abs(Math.abs(z)-42)<10)continue;
- const width=12+rand()*7,depth=12+rand()*7,height=7+rand()*27;
- const building=new THREE.Mesh(new BoxGeometry(width,height,depth),mat(colors[Math.floor(rand()*colors.length)]));
- building.position.set(x+rand()*3,height/2,z+rand()*3);scene.add(build);
- const roof=new THREE.Mesh(new BoxGeometry(width+.15,.25,depth+.15),mat(0x646b6d));roof.position.set(building.position.x,height+.1,building.position.z);scene.add(roof);
- // windows as subtle bands
- if(height>16){const windows=new THREE.Mesh(new BoxGeometry(width*.85,.25,.1),mat(0x607c88));windows.position.set(building.position.x,height*.55,building.position.z+depth/2+.06);scene.add(windows)}
-}}
-const player=new THREE.Group();
-const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.9,4,8),mat(0x235c9c));body.position.y=1.05;player.add(body);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.27,10,8),mat(0xb87e53));head.position.y=1.78;player.add(head);
-const shirt=new THREE.Mesh(new BoxGeometry(.62,.35,.45),mat(0x235c9c));shirt.position.y=1.22;player.add(shirt);
-scene.add(player);player.position.set(0,0,22);
-let yaw=0,cameraYaw=0,cameraPitch=.22,moveX=0,moveY=0;
-const cameraDistance=7;
-function updateCamera(){const target=new THREE.Vector3(player.position.x,1.45,player.position.z);const offset=new THREE.Vector3(Math.sin(cameraYaw)*cameraDistance,2.2+cameraPitch*4,Math.cos(cameraYaw)*cameraDistance);camera.position.copy(target).add(offset);camera.lookAt(target)}
-updateCamera();
-// joystick input
-const joy=document.getElementById('joystick'),knob=document.getElementById('knob');let joyActive=false,joyId=null;
-function joystickMove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,max=42,l=Math.hypot(dx,dy);if(l>max){dx=dx/l*max;dy=dy/l*max}knob.style.left=(50+dx/1.3)+'%';knob.style.top=(50+dy/1.3)+'%';moveX=dx/max;moveY=dy/max}
-joy.addEventListener('pointerdown',e=>{joyActive=true;joyId=e.pointerId;joy.setPointerCapture(e.pointerId);joystickMove(e)});
-joy.addEventListener('pointermove',e=>{if(joyActive&&e.pointerId===joyId)joystickMove(e)});
-function resetJoy(){joyActive=false;moveX=moveY=0;knob.style.left='50%';knob.style.top='50%'}
-joy.addEventListener('pointerup',resetJoy);joy.addEventListener('pointercancel',resetJoy);
-// drag-to-look on the game canvas, but not over joystick/buttons
-let lookOn=false,lastX=0,lastY=0;
-renderer.domElement.addEventListener('pointerdown',e=>{lookOn=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
-renderer.domElement.addEventListener('pointermove',e=>{if(!lookOn)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;cameraYaw+=dx*.005;cameraPitch=Math.max(-.15,Math.min(.65,cameraPitch+dy*.003));updateCamera()});
-renderer.domElement.addEventListener('pointerup',()=>lookOn=false);renderer.domElement.addEventListener('pointercancel',()=>lookOn=false);
-document.getElementById('full').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch{}});
-// desktop fallback keyboard
-const keys={};window.addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-let prev=performance.now();
-function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.04);prev=now;
- let sx=moveX+(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);
- let sy=moveY+(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0);
- const length=Math.hypot(sx,sy);if(length>1){sx/=length;sy/=length}
- const speed=5.2;
- const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));
- const right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));
- player.position.addScaledVector(forward,-sy*speed*dt);player.position.addScaledVector(right,sx*speed*dt);
- if(length>.08){yaw=Math.atan2(forward.x*(-sy)+right.x*sx,forward.z*(-sy)+right.z*sx);player.rotation.y=yaw}
- updateCamera();renderer.render(scene,camera)}
-requestAnimationFrame(animate);
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-</script>
-</body></html>
+let THREE;
+try{THREE=await import('https://unpkg.com/three@0.161.0/build/three.module.js')}catch(first){try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js')}catch(second){throw new Error('Unable to load Three.js engine from the CDNs. Check internet connection or CDN access.')}}
+try{
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x93c8e8);scene.fog=new THREE.Fog(0x93c8e8,100,360);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe4f5ff,0x66754e,2.2));const sun=new THREE.DirectionalLight(0xffe2b5,2);sun.position.set(-35,65,45);scene.add(sun);
+const mat=c=>new THREE.MeshLambertMaterial({color:c});const box=(w,h,d,c)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,420),mat(0x688b5d));ground.rotation.x=-Math.PI/2;ground.position.y=-.04;scene.add(ground);
+function road(x,z,w,d){const m=box(w,.06,d,0x34383b);m.position.set(x,.01,z);scene.add(m)}
+road(0,0,16,360);road(0,0,360,16);road(40,0,11,360);road(-40,0,11,360);road(0,40,360,11);road(0,-40,360,11);
+function walk(x,z,w,d){const s=box(w,.12,d,0xb5b3a8);s.position.set(x,.06,z);scene.add(s)}
+walk(10,0,3,360);walk(-10,0,3,360);walk(0,10,360,3);walk(0,-10,360,3);
+for(let n=-170;n<170;n+=14){let l=box(.18,.04,5,0xd5c77a);l.position.set(0,.06,n);scene.add(l);let t=box(5,.04,.18,0xd5c77a);t.position.set(n,.06,0);scene.add(t)}
+let seed=987;function rnd(){seed=(seed*16807)%2147483647;return(seed-1)/2147483646}const pal=[0xcac2b4,0xaaa9a2,0xb8c0c3,0x92998f,0xdcd1bd,0x989b9d];
+for(let x=-140;x<=140;x+=23)for(let z=-140;z<=140;z+=23){if(Math.abs(x)<23||Math.abs(z)<23||Math.abs(Math.abs(x)-40)<9||Math.abs(Math.abs(z)-40)<9)continue;let w=12+rnd()*7,d=12+rnd()*7,h=7+rnd()*26;let b=box(w,h,d,pal[Math.floor(rnd()*pal.length)]);b.position.set(x+rnd()*3,h/2,z+rnd()*3);scene.add(b);let roof=box(w+.15,.22,d+.15,0x62696c);roof.position.set(b.position.x,h+.08,b.position.z);scene.add(roof);if(h>17){let win=box(w*.8,.28,.12,0x66828d);win.position.set(b.position.x,h*.58,b.position.z+d/2+.07);scene.add(win)}}
+const player=new THREE.Group();let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.35,.7,4,8),mat(0x2462a1));torso.position.y=1;player.add(torso);let head=new THREE.Mesh(new THREE.SphereGeometry(.24,12,8),mat(0xb98259));head.position.y=1.62;player.add(head);scene.add(player);player.position.set(0,0,20);
+let camYaw=0,camPitch=.16,moveX=0,moveY=0,lookActive=false,lastX=0,lastY=0;
+function cam(){const target=new THREE.Vector3(player.position.x,1.35,player.position.z);camera.position.copy(target).add(new THREE.Vector3(Math.sin(camYaw)*6,2.2+camPitch*3,Math.cos(camYaw)*6));camera.lookAt(target)}
+cam();
+const joy=document.getElementById('joy'),knob=document.getElementById('knob');let joyActive=false,joyPid=null;
+function moveJoy(e){const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),max=40,len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max}moveX=dx/max;moveY=dy/max;knob.style.left=(50+dx/r.width*100)+'%';knob.style.top=(50+dy/r.height*100)+'%'}
+joy.addEventListener('pointerdown',e=>{e.preventDefault();joyActive=true;joyPid=e.pointerId;joy.setPointerCapture(e.pointerId);moveJoy(e)});joy.addEventListener('pointermove',e=>{if(joyActive&&e.pointerId===joyPid)moveJoy(e)});function release(){joyActive=false;moveX=moveY=0;knob.style.left='50%';knob.style.top='50%'}joy.addEventListener('pointerup',release);joy.addEventListener('pointercancel',release);
+renderer.domElement.addEventListener('pointerdown',e=>{lookActive=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(!lookActive)return;camYaw+=(e.clientX-lastX)*.004;camPitch=Math.max(-.12,Math.min(.6,camPitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY});renderer.domElement.addEventListener('pointerup',()=>lookActive=false);renderer.domElement.addEventListener('pointercancel',()=>lookActive=false);
+document.getElementById('full').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(e){document.getElementById('status').textContent='Fullscreen not supported here; use browser menu.'}};
+const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let last=performance.now();function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.04);last=now;let sx=moveX+(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0),sy=moveY+(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0);let mag=Math.hypot(sx,sy);if(mag>1){sx/=mag;sy/=mag}let f=new THREE.Vector3(-Math.sin(camYaw),0,-Math.cos(camYaw)),r=new THREE.Vector3(Math.cos(camYaw),0,-Math.sin(camYaw));player.position.addScaledVector(f,-sy*5*dt);player.position.addScaledVector(r,sx*5*dt);cam();renderer.render(scene,camera)}
+requestAnimationFrame(loop);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+document.getElementById('status').textContent='3D world ready · Joystick move · Drag screen to look'; 
+}catch(err){document.getElementById('error').style.display='block';document.getElementById('errtxt').textContent=err?.message||String(err);document.getElementById('status').textContent='Startup error'}
+</script></body></html>
