@@ -11,11 +11,12 @@
 #knob{position:absolute;left:50%;top:50%;width:48px;height:48px;transform:translate(-50%,-50%);border-radius:50%;background:#e9f1f4bb;border:2px solid #fff9}
 #error{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90%,420px);padding:16px;border-radius:12px;background:#151b25;color:#fff;text-shadow:none;pointer-events:auto}
 #error strong{display:block;margin-bottom:8px}#error button{margin-top:10px;padding:8px 12px}
+#credits{position:fixed;right:10px;bottom:8px;z-index:3;color:#fff;background:#101b25b9;padding:5px 8px;border-radius:6px;font-size:9px;text-shadow:none;pointer-events:auto}
 #rotate{display:none;position:fixed;inset:0;z-index:5;background:#101b27;color:white;align-items:center;justify-content:center;text-align:center;padding:24px}
 @media(orientation:portrait){#rotate{display:flex}}
 </style></head><body>
 <div id="rotate">Rotate your phone to landscape to play.</div>
-<div id="hud"><div id="brand">NAIROBI ROLEPLAY · CITY BUILD</div><div id="status">Building Nairobi environment…</div><button id="full">⛶ Fullscreen</button><div id="joy"><div id="knob"></div></div><div id="error"><strong>City failed to start</strong><span id="errtxt"></span><br><button onclick="location.reload()">Retry</button></div></div>
+<div id="hud"><div id="brand">NAIROBI ROLEPLAY · CITY BUILD</div><div id="status">Loading real Nairobi map data…</div><div id="credits">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:#fff">OpenStreetMap contributors</a></div><button id="full">⛶ Fullscreen</button><div id="joy"><div id="knob"></div></div><div id="error"><strong>City failed to start</strong><span id="errtxt"></span><br><button onclick="location.reload()">Retry</button></div></div>
 <script type="module">
 let THREE;try{THREE=await import('https://unpkg.com/three@0.161.0/build/three.module.js')}catch(e){try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js')}catch(e2){throw Error('Could not load 3D engine. Please check internet and reload.')}}
 try{
@@ -49,27 +50,83 @@ function road(x,z,w,d){let a=box(w,.12,d,materials.asphalt);a.position.set(x,0,z
 function sidewalk(x,z,w,d){let a=box(w,.18,d,materials.concrete);a.position.set(x,.02,z);scene.add(a)}
 // broad main avenues, junction cross streets and sidewalks
 for(let v=-180;v<=180;v+=60){road(v,0,12,420);road(0,v,420,12);sidewalk(v-8,0,3,420);sidewalk(v+8,0,3,420);sidewalk(0,v-8,420,3);sidewalk(0,v+8,420,3)}
-// Neighborhood block layouts: continuous building frontage, varying heights and typologies
-let seed=711;function rnd(){seed=(seed*16807)%2147483647;return(seed-1)/2147483646}
-function addBuilding(x,z,w,d,floors,type){
- const h=floors*3.2,body=box(w,h,d,facadeM[type]);body.position.set(x,h/2,z);scene.add(body);
- const roof=box(w+.4,.22,d+.4,materials.roof);roof.position.set(x,h+.11,z);scene.add(roof);
- // facade-specific shopfronts at street side
- if(type===3){const aw=box(w,.5,d+.12,materials.awning);aw.position.set(x,1.9,z+d/2+.05);scene.add(aw)}
- // windows/balconies detail on street-facing facade; lightweight geometry
- const faceZ=z+d/2+.06;
- if(type!==3){for(let floor=1;floor<floors;floor++){let y=floor*3.2;for(let col=0;col<Math.max(2,Math.floor(w/3.5));col++){let ww=Math.min(1.7,w/(Math.floor(w/3.5)+1));let px=x-w/2+(col+1)*w/(Math.floor(w/3.5)+1);let window=box(ww,1.25,.08,mat(0x486776));window.position.set(px,y,faceZ);scene.add(window);if(type===0){let balcony=box(ww+.3,.12,.45,materials.metal);balcony.position.set(px,y-.8,faceZ+.22);scene.add(balcony)}}}}
- // rooftop water tank / antenna accents
- if(floors>=4){let tank=box(1.5,1.3,1.5,mat(0x687b82));tank.position.set(x+w*.25,h+.8,z-d*.2);scene.add(tank);let mast=box(.07,2,.07,materials.metal);mast.position.set(x-w*.25,h+1,z);scene.add(mast)}
+// Real Nairobi CBD data from OpenStreetMap. The first streamed area is deliberately
+// limited to keep the first load manageable on Android; nearby districts can be added as chunks.
+async function loadRealNairobi(){
+ const status=document.getElementById('status');
+ const south=-1.3000, west=36.8020, north=-1.2720, east=36.8330;
+ const query=`[out:json][timeout:25];(way["highway"](${south},${west},${north},${east});way["building"](${south},${west},${north},${east}););out geom;`;
+ const endpoints=['https://overpass-api.de/api/interpreter','https://ovp.dresel.systems/api-af/interpreter'];
+ let data=null, lastError=null;
+ for(const endpoint of endpoints){
+  try{
+   status.textContent='Downloading Nairobi CBD roads and building footprints…';
+   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:new URLSearchParams({data:query})});
+   if(!response.ok) throw new Error('Map server returned '+response.status);
+   data=await response.json();
+   if(!data.elements||!Array.isArray(data.elements)) throw new Error('Map data response was incomplete');
+   break;
+  }catch(error){lastError=error;data=null}
+ }
+ if(!data) throw lastError||new Error('Could not reach OpenStreetMap data servers');
+ const toWorld=(point)=>({x:(point.lon-36.8170)*111320*Math.cos(-1.286*Math.PI/180),z:-(point.lat+1.286)*111320});
+ const roadMat=mat(0x303438), minorRoadMat=mat(0x45494b);
+ const buildingMats=[mat(0xb8a88f),mat(0x9eaaa9),mat(0xc7bda9),mat(0x8d999d),mat(0xb5a18a)];
+ let roads=0,buildings=0;
+ for(const way of data.elements){
+  if(!way.geometry||way.geometry.length<2) continue;
+  if(way.tags&&way.tags.highway&&roads<650){
+   const tag=way.tags.highway;
+   const width=({motorway:11,trunk:10,primary:9,secondary:8,tertiary:7,residential:5,unclassified:5,service:3,living_street:3})[tag]||4;
+   for(let i=1;i<way.geometry.length;i++){
+    const a=toWorld(way.geometry[i-1]),b=toWorld(way.geometry[i]);
+    const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+    if(len<1||len>180) continue;
+    const mesh=box(width,.14,len,(tag==='primary'||tag==='secondary'||tag==='trunk')?roadMat:minorRoadMat);
+    mesh.position.set((a.x+b.x)/2,.015,(a.z+b.z)/2);
+    mesh.rotation.y=Math.atan2(dx,dz);
+    scene.add(mesh);roads++;
+   }
+  }
+ }
+ for(const way of data.elements){
+  if(!way.tags||!way.tags.building||!way.geometry||way.geometry.length<4||buildings>=550) continue;
+  const pts=way.geometry;
+  const first=pts[0],last=pts[pts.length-1];
+  if(first.lat!==last.lat||first.lon!==last.lon) continue;
+  const coords=pts.map(toWorld);
+  const shape=new THREE.Shape();
+  shape.moveTo(coords[0].x,-coords[0].z);
+  for(let i=1;i<coords.length;i++) shape.lineTo(coords[i].x,-coords[i].z);
+  shape.closePath();
+  const rawHeight=parseFloat(way.tags.height);
+  const levels=parseFloat(way.tags['building:levels']);
+  const height=Number.isFinite(rawHeight)?Math.max(3,Math.min(rawHeight,65)):Number.isFinite(levels)?Math.max(3,Math.min(levels*3.1,65)):(way.tags.building==='commercial'||way.tags.building==='office'?15:7);
+  const geometry=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1});
+  geometry.rotateX(-Math.PI/2);
+  const material=buildingMats[buildings%buildingMats.length];
+  const mesh=new THREE.Mesh(geometry,material);
+  mesh.position.y=0.08;
+  scene.add(mesh);
+  buildings++;
+ }
+ if(roads<5||buildings<5) throw new Error('Not enough mapped Nairobi features were returned');
+ status.textContent='Nairobi CBD map loaded · '+roads+' road sections · '+buildings+' mapped buildings';
+ return {roads,buildings};
 }
-for(let bx=-180;bx<180;bx+=60)for(let bz=-180;bz<180;bz+=60){
- // frontage buildings on four sides, mixed Nairobi-style flats, shops, offices
- const edge=24;
- const n1=5+rnd()*7,n2=4+rnd()*8;
- addBuilding(bx-12,bz-12,20,16,Math.floor(n1),rnd()<.25?2:0);
- addBuilding(bx+12,bz+12,20,16,Math.floor(n2),rnd()<.22?2:0);
- addBuilding(bx-12,bz+12,20,16,2+Math.floor(rnd()*4),3);
- addBuilding(bx+12,bz-12,20,16,3+Math.floor(rnd()*5),rnd()<.35?2:0);
+try{
+ await loadRealNairobi();
+}catch(mapError){
+ console.warn('OpenStreetMap load failed; using offline fallback city.',mapError);
+ // Fallback keeps the game playable if a public map server is temporarily unavailable.
+ for(let bx=-180;bx<180;bx+=60)for(let bz=-180;bz<180;bz+=60){
+  const n1=5+rnd()*7,n2=4+rnd()*8;
+  addBuilding(bx-12,bz-12,20,16,Math.floor(n1),rnd()<.25?2:0);
+  addBuilding(bx+12,bz+12,20,16,Math.floor(n2),rnd()<.22?2:0);
+  addBuilding(bx-12,bz+12,20,16,2+Math.floor(rnd()*4),3);
+  addBuilding(bx+12,bz-12,20,16,3+Math.floor(rnd()*5),rnd()<.35?2:0);
+ }
+ document.getElementById('status').textContent='Offline city loaded · real map unavailable; retry with internet';
 }
 // street lights along major road
 for(let p=-190;p<=190;p+=32){for(const side of [-1,1]){let pole=box(.12,5,.12,materials.metal);pole.position.set(side*9,2.5,p);scene.add(pole);let arm=box(1.3,.12,.12,materials.metal);arm.position.set(side*8.5,4.8,p);scene.add(arm);let lamp=box(.45,.14,.28,mat(0xf1e6c5));lamp.position.set(side*7.9,4.75,p);scene.add(lamp)}}
