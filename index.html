@@ -1,137 +1,112 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#101a20">
-<title>Nairobi Life — Open World</title>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101a20"><title>Nairobi Life — Real Map Build</title>
 <style>
-:root{color-scheme:dark;--glass:rgba(10,19,25,.82);--line:rgba(255,255,255,.15);--gold:#e8b75b;--muted:#aebdc2}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9bb4b0;font-family:Inter,system-ui,Arial,sans-serif;touch-action:none}canvas{display:block}
-#game{position:fixed;inset:0}#hud{position:fixed;inset:0;pointer-events:none;color:#fff}
-.top{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.brand,.stats,.hint,.dialog,.action{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);box-shadow:0 8px 30px #0003}
-.brand{padding:10px 13px;border-radius:14px}.brand strong{display:block;font-size:13px;letter-spacing:.14em}.brand small{color:var(--muted);font-size:10px}
-.stats{padding:9px 12px;border-radius:13px;text-align:right;font-size:11px;color:#d7e2e3}.stats b{color:var(--gold);font-size:13px}
-#zone{position:absolute;top:83px;left:13px;padding:6px 9px;border-radius:8px;background:#0a1319a8;font-size:10px;letter-spacing:.12em;color:#f1d29b}
-#hint{position:absolute;top:83px;right:13px;max-width:46%;padding:7px 10px;border-radius:9px;font-size:10px;color:#d8e4e4;text-align:right}
-#controls{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));height:160px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 18px}
-#stick{width:122px;height:122px;border-radius:50%;border:1px solid #ffffff45;background:#08141b66;position:relative;pointer-events:auto;touch-action:none}
-#knob{position:absolute;width:48px;height:48px;border-radius:50%;left:36px;top:36px;background:#e8b75bcc;border:2px solid #fff9;box-shadow:0 4px 14px #0006}
-.actions{display:flex;align-items:flex-end;gap:9px;pointer-events:auto}
-.action{border-radius:50%;width:57px;height:57px;color:white;font-size:10px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;touch-action:manipulation}
-.action span{font-size:18px;line-height:18px;color:var(--gold)}.action.primary{width:66px;height:66px;border-color:#e8b75b99}
-#look{position:absolute;right:0;top:125px;width:55%;height:46%;pointer-events:auto;touch-action:none}
-#dialogue{position:absolute;left:50%;bottom:190px;transform:translateX(-50%);width:min(430px,calc(100% - 28px));padding:15px 16px;border-radius:15px;background:rgba(9,17,22,.94);border:1px solid #e8b75b88;display:none;pointer-events:auto}
-#dialogue h3{margin:0 0 6px;color:var(--gold);font-size:13px}#dialogue p{margin:0;color:#e1e9e9;font-size:13px;line-height:1.45}#dialogue button{margin-top:12px;border:0;border-radius:8px;background:var(--gold);color:#1a1b18;padding:8px 15px;font-weight:800}
-#loading{position:fixed;inset:0;background:linear-gradient(145deg,#14252a,#273c39);display:flex;align-items:center;justify-content:center;z-index:10;color:white;text-align:center;padding:25px}
-.loadbox{max-width:360px}.loadbox h1{font-size:25px;letter-spacing:.12em;margin:0 0 9px}.loadbox p{font-size:13px;color:#c4d0cc;line-height:1.5}.bar{height:4px;background:#ffffff22;border-radius:8px;overflow:hidden;margin-top:20px}.bar i{display:block;width:25%;height:100%;background:var(--gold);animation:load 1.4s ease-in-out infinite alternate}@keyframes load{to{width:95%}}
-#toast{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);padding:11px 15px;border-radius:10px;background:#101b20eF;border:1px solid #e8b75b99;color:white;font-size:12px;display:none;text-align:center;max-width:80%}
-#start{position:fixed;inset:0;z-index:8;background:#071116b8;display:none;align-items:center;justify-content:center;padding:20px}
-.startcard{max-width:400px;width:100%;padding:22px;border:1px solid #e8b75b88;border-radius:18px;background:#101b20f2;color:white}.startcard h2{margin:0 0 8px}.startcard p{font-size:13px;color:#c1cdcf;line-height:1.5}.startcard button{width:100%;padding:13px;border:0;border-radius:10px;background:var(--gold);font-weight:900;font-size:14px}
-@media(min-width:800px){#controls{padding:0 35px}#stick{width:135px;height:135px}#knob{left:42px;top:42px}#look{width:50%;height:60%;top:100px}}
-</style>
-</head>
-<body>
-<div id="game"></div>
-<div id="hud">
- <div class="top"><div class="brand"><strong>NAIROBI LIFE</strong><small>OPEN-WORLD ROLEPLAY · EARLY ACCESS</small></div><div class="stats">CASH <b id="cash">KSh 1,500</b><br><span id="clock">DAY 01 · 08:00</span></div></div>
- <div id="zone">NAIROBI CBD</div><div id="hint">Explore · Talk to people · Discover the city</div>
- <div id="look" aria-label="Drag to look around"></div>
- <div id="controls"><div id="stick"><div id="knob"></div></div><div class="actions">
-  <button class="action" id="talk"><span>✦</span>TALK</button>
-  <button class="action" id="enter"><span>↗</span>ENTER</button>
-  <button class="action primary" id="run"><span>➤</span>RUN</button>
- </div></div>
- <div id="dialogue"><h3 id="speaker">Nairobi resident</h3><p id="words"></p><button id="closeDialog">CONTINUE</button></div>
- <div id="toast"></div>
-</div>
-<div id="loading"><div class="loadbox"><h1>NAIROBI LIFE</h1><p>Building the city around you…<br>Loading roads, buildings and the streets of Nairobi.</p><div class="bar"><i></i></div></div></div>
-<div id="start"><div class="startcard"><h2>Welcome to Nairobi.</h2><p>You’re exploring the first playable district. Use the left joystick to walk, drag the right side to look around, and approach people or buildings to interact. This is an early foundation; the city will expand district by district.</p><button id="begin">ENTER THE CITY</button></div></div>
+:root{color-scheme:dark;--glass:rgba(9,17,23,.84);--gold:#e8b75b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#91a9a4;font-family:system-ui,Arial,sans-serif;touch-action:none}#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff}.top{position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start}
+.brand,.stats,.pill,.action{background:var(--glass);border:1px solid #ffffff26;backdrop-filter:blur(10px);box-shadow:0 5px 22px #0004}
+.brand,.stats{padding:9px 12px;border-radius:12px}.brand b{display:block;font-size:12px;letter-spacing:.13em}.brand small{font-size:9px;color:#b7c7c7}.stats{text-align:right;font-size:10px}.stats strong{color:var(--gold);font-size:13px}
+#zone{position:absolute;top:75px;left:12px;padding:6px 9px;border-radius:8px;background:#101a20cc;font-size:10px;letter-spacing:.1em}
+#hint{position:absolute;top:75px;right:12px;max-width:45%;text-align:right;padding:6px 9px;border-radius:8px;background:#101a20cc;font-size:10px}
+#look{position:absolute;inset:105px 0 170px 42%;pointer-events:auto;touch-action:none}
+#controls{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));height:145px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 17px}
+#stick{width:116px;height:116px;border:1px solid #ffffff55;background:#07131b70;border-radius:50%;position:relative;pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:34px;top:34px;width:46px;height:46px;border-radius:50%;background:#e8b75bd9;border:2px solid #fff}
+.actions{display:flex;gap:8px;align-items:flex-end;pointer-events:auto}.action{width:54px;height:54px;border-radius:50%;color:white;font-weight:800;font-size:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:manipulation}.action span{font-size:17px;color:var(--gold)}#run{width:62px;height:62px}
+#dialogue{display:none;position:absolute;bottom:174px;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 24px));padding:13px;border:1px solid #e8b75b99;border-radius:13px;background:#101a20f2;pointer-events:auto}
+#dialogue b{color:var(--gold);font-size:12px}#dialogue p{font-size:12px;line-height:1.4;margin:6px 0;color:#e1e8e8}#dialogue button,#begin{border:0;border-radius:8px;background:var(--gold);padding:9px 14px;font-weight:900}
+#loading,#start,#portrait{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:22px;text-align:center;background:linear-gradient(145deg,#132329,#263c37);color:white}
+.loadbox{max-width:390px}.loadbox h1{font-size:24px;letter-spacing:.12em}.loadbox p{font-size:13px;line-height:1.5;color:#c6d2d0}.bar{height:4px;background:#ffffff22;margin-top:18px;border-radius:5px;overflow:hidden}.bar i{display:block;width:30%;height:100%;background:var(--gold);animation:load 1.4s infinite alternate}@keyframes load{to{width:95%}}
+#start{display:none;background:#081116bb;z-index:8}.card{max-width:410px;padding:20px;border-radius:16px;background:#101a20f2;border:1px solid #e8b75b88}.card p{font-size:13px;color:#c7d2d1;line-height:1.5}
+#portrait{display:none;z-index:20;background:#071116f5}.portrait-card{max-width:300px}.rotate{font-size:48px;margin-bottom:12px}
+#toast{display:none;position:absolute;top:47%;left:50%;transform:translate(-50%,-50%);background:#101a20ed;border:1px solid #e8b75b99;border-radius:10px;padding:10px 14px;font-size:12px;max-width:80%;text-align:center}
+#credits{position:absolute;bottom:4px;left:8px;font-size:8px;color:#ffffff9c;text-shadow:0 1px 3px #000}
+@media(orientation:portrait){#portrait{display:flex}}
+@media(orientation:landscape) and (max-height:500px){#controls{height:110px}#stick{width:90px;height:90px}#knob{left:22px;top:22px}#look{inset:85px 0 125px 42%}#dialogue{bottom:125px}.top{top:6px}}
+</style></head><body>
+<div id="game"></div><div id="hud">
+<div class="top"><div class="brand"><b>NAIROBI LIFE</b><small>REAL-WORLD MAP FOUNDATION</small></div><div class="stats">CASH <strong>KSh 1,500</strong><br><span id="clock">DAY 01 · 08:00</span></div></div>
+<div id="zone">NAIROBI CBD · MAP DATA</div><div id="hint">Left joystick: move · Drag right: rotate camera</div>
+<div id="look" aria-label="Drag to rotate camera"></div>
+<div id="controls"><div id="stick"><div id="knob"></div></div><div class="actions"><button class="action" id="talk"><span>✦</span>TALK</button><button class="action" id="enter"><span>↗</span>ENTER</button><button class="action" id="run"><span>➤</span>RUN</button></div></div>
+<div id="dialogue"><b id="speaker"></b><p id="words"></p><button id="closeDialog">CONTINUE</button></div><div id="toast"></div><div id="credits">Map geometry: © OpenStreetMap contributors</div></div>
+<div id="loading"><div class="loadbox"><h1>NAIROBI LIFE</h1><p>Loading mapped Nairobi roads and building footprints.<br>No invented road grid or fallback buildings will be added.</p><div class="bar"><i></i></div></div></div>
+<div id="portrait"><div class="portrait-card"><div class="rotate">↻</div><h2>Rotate your phone</h2><p>Nairobi Life is designed for landscape mode. Turn your phone sideways to continue.</p></div></div>
+<div id="start"><div class="card"><h2>Welcome to Nairobi CBD</h2><p>This build uses real OpenStreetMap road and building geometry. Some buildings do not have verified height data, so their height is only an estimate. Use the joystick to move and drag the right side to orbit the camera.</p><button id="begin">ENTER THE CITY</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
-const root=document.querySelector('#game'),loading=document.querySelector('#loading');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb5b4);scene.fog=new THREE.Fog(0x9bb5b4,180,680);
-const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1400);
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xd9ecff,0x6e7564,2.0));
-const sun=new THREE.DirectionalLight(0xffe4b8,2.1);sun.position.set(-100,180,90);scene.add(sun);
-const mats={ground:new THREE.MeshStandardMaterial({color:0x8c9a82,roughness:1}),road:new THREE.MeshStandardMaterial({color:0x343b3c,roughness:1}),side:new THREE.MeshStandardMaterial({color:0xb5b4a6,roughness:1}),glass:new THREE.MeshStandardMaterial({color:0x6c9299,roughness:.35,metalness:.15}),concrete:new THREE.MeshStandardMaterial({color:0xb9b9b0,roughness:.92}),brick:new THREE.MeshStandardMaterial({color:0x987c68,roughness:1}),dark:new THREE.MeshStandardMaterial({color:0x39494a,roughness:.9}),green:new THREE.MeshStandardMaterial({color:0x52734d,roughness:1})};
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(1100,1100),mats.ground);ground.rotation.x=-Math.PI/2;ground.position.y=-.16;scene.add(ground);
-const city=new THREE.Group();scene.add(city);const interactables=[];const npcs=[];
-const center={lat:-1.2841,lon:36.8219},cos=Math.cos(center.lat*Math.PI/180);
-function xy(lat,lon){return {x:(lon-center.lon)*111320*cos,z:-(lat-center.lat)*111320}}
-function box(w,h,d,mat,x,y,z,parent=city){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);parent.add(m);return m}
-function roadLine(points,width=7){for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<1)continue;const m=box(width,.08,len,mats.road,(a.x+b.x)/2,.02,(a.z+b.z)/2);m.rotation.y=Math.atan2(dx,dz);const s=box(width+2,.09,len+2,mats.side,(a.x+b.x)/2,-.025,(a.z+b.z)/2);s.rotation.y=m.rotation.y;}}
-function makeBuilding(points,tags={}){if(points.length<3)return;const c=points.reduce((v,p)=>({x:v.x+p.x/points.length,z:v.z+p.z/points.length}),{x:0,z:0});const rel=points.map(p=>new THREE.Vector2(p.x-c.x,p.z-c.z));let area=0;for(let i=0;i<rel.length;i++){const a=rel[i],b=rel[(i+1)%rel.length];area+=a.x*b.y-b.x*a.y}if(Math.abs(area)<15)return;
- const levels=Number(tags['building:levels'])||0;const height=THREE.MathUtils.clamp(Number(tags.height)|| (levels?levels*3.2:5+Math.random()*20),4,85);
- const shape=new THREE.Shape();shape.moveTo(rel[0].x,-rel[0].y);for(let i=1;i<rel.length;i++)shape.lineTo(rel[i].x,-rel[i].y);shape.closePath();
- const geom=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false});geom.rotateX(-Math.PI/2);
- const isGlass=height>24||tags.building==='commercial'||tags.building==='office';const mesh=new THREE.Mesh(geom,isGlass?mats.glass:(Math.random()>.5?mats.concrete:mats.brick));mesh.position.set(c.x,0,c.z);city.add(mesh);
- const roof=box(0.01,.15,.01,mats.dark,c.x,height+.05,c.z);roof.scale.set(1,1,1);
- const name=tags.name||tags['name:en']||'Building';
- if(height>4){interactables.push({kind:'building',name,position:new THREE.Vector3(c.x,0,c.z),height,mesh});}
+const $=s=>document.querySelector(s),root=$('#game'),loading=$('#loading');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aada8);scene.fog=new THREE.Fog(0x9aada8,220,1200);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,3000);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe1efff,0x666b58,1.9));const sun=new THREE.DirectionalLight(0xffe3b5,2);sun.position.set(-120,180,100);scene.add(sun);
+const M={terrain:new THREE.MeshStandardMaterial({color:0x8e9a7e,roughness:1}),road:new THREE.MeshStandardMaterial({color:0x343a3b,roughness:1}),walk:new THREE.MeshStandardMaterial({color:0xbab8aa,roughness:1}),glass:new THREE.MeshStandardMaterial({color:0x68878a,roughness:.45,metalness:.12}),building:new THREE.MeshStandardMaterial({color:0xaaa69b,roughness:.95}),brick:new THREE.MeshStandardMaterial({color:0x927a69,roughness:1}),dark:new THREE.MeshStandardMaterial({color:0x27383d})};
+const center={lat:-1.2841,lon:36.8219},cos=Math.cos(center.lat*Math.PI/180),metersLon=111320*cos;
+const toWorld=(lat,lon)=>({x:(lon-center.lon)*metersLon,z:-(lat-center.lat)*111320});
+const city=new THREE.Group();scene.add(city);const buildingPolys=[],buildings=[],roads=[],walkways=[],npcs=[];
+function addBox(w,h,d,mat,x,y,z,parent=city){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);parent.add(o);return o}
+function roadWidth(tags){const w=parseFloat(tags.width);if(Number.isFinite(w)&&w>1&&w<80)return w;const lanes=parseInt(tags.lanes);if(Number.isFinite(lanes)&&lanes>0&&lanes<10)return lanes*3.2;return ({motorway:18,trunk:15,primary:12,secondary:9,tertiary:7,residential:5.5,unclassified:5,service:3.5,living_street:4, pedestrian:5}[tags.highway]||4.5)}
+function segmentStrip(a,b,width,mat,y=.01){const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<.8)return;const m=addBox(width,.08,len,mat,(a.x+b.x)/2,y,(a.z+b.z)/2);m.rotation.y=Math.atan2(dx,dz)}
+function addRoad(pts,tags){if(pts.length<2)return;const width=roadWidth(tags);for(let i=1;i<pts.length;i++)segmentStrip(pts[i-1],pts[i],width,M.road,.015);roads.push({pts,width,tags})}
+function addWalkway(pts,tags){for(let i=1;i<pts.length;i++)segmentStrip(pts[i-1],pts[i],tags.highway==='pedestrian'?3:1.8,M.walk,.04);walkways.push(...pts)}
+function polygonContains(p,poly){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a.z>p.z)!==(b.z>p.z))&&(p.x<(b.x-a.x)*(p.z-a.z)/(b.z-a.z)+a.x))inside=!inside}return inside}
+function addBuilding(pts,tags){if(pts.length<4)return;const poly=pts.slice(0,-1);if(poly.length<3)return;let area=0;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];area+=a.x*b.z-b.x*a.z}if(Math.abs(area)<12)return;
+ const cx=poly.reduce((s,p)=>s+p.x,0)/poly.length,cz=poly.reduce((s,p)=>s+p.z,0)/poly.length;const shape=new THREE.Shape();shape.moveTo(poly[0].x-cx,-(poly[0].z-cz));for(let i=1;i<poly.length;i++)shape.lineTo(poly[i].x-cx,-(poly[i].z-cz));shape.closePath();
+ const taggedH=parseFloat(tags.height),levels=parseInt(tags['building:levels']);const height=Number.isFinite(taggedH)?THREE.MathUtils.clamp(taggedH,2,180):Number.isFinite(levels)?THREE.MathUtils.clamp(levels*3.2,3,180):8;
+ const geo=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false});geo.rotateX(-Math.PI/2);geo.computeVertexNormals();const mat=(tags.building==='commercial'||tags.building==='office'||height>28)?M.glass:(Math.random()>.5?M.building:M.brick);
+ const mesh=new THREE.Mesh(geo,mat);mesh.position.set(cx,0,cz);city.add(mesh);buildingPolys.push(poly);buildings.push({name:tags.name||tags['name:en']||'Mapped building',poly,position:new THREE.Vector3(cx,0,cz),height,mesh,taggedHeight:Number.isFinite(taggedH)||Number.isFinite(levels)});
 }
-function makeFallback(){for(let x=-220;x<=220;x+=55){roadLine([{x,z:-250},{x,z:250}],9)}for(let z=-220;z<=220;z+=55){roadLine([{x:-250,z},{x:250,z}],9)}
- for(let x=-210;x<=210;x+=27)for(let z=-210;z<=210;z+=29){if(Math.abs(x%55)<12||Math.abs(z%55)<12)continue;const h=8+Math.random()*38;const w=12+Math.random()*9,d=12+Math.random()*9;const b=box(w,h,d,h>25?mats.glass:mats.concrete,x,h/2,z);interactables.push({kind:'building',name:'City building',position:new THREE.Vector3(x,0,z),height:h,mesh:b});}}
-async function loadOSM(){const bbox='-1.298,36.806,-1.269,36.839';const q='[out:json][timeout:22];(way["building"]('+bbox+');way["highway"]('+bbox+'););out body;>;out skel qt;';const url='https://overpass.kumi.systems/api/interpreter?data='+encodeURIComponent(q);const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),24000);
- try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw Error('map service');const data=await r.json();clearTimeout(timer);const nodes=new Map(data.elements.filter(e=>e.type==='node').map(n=>[n.id,n]));let buildings=0,roads=0;
- for(const e of data.elements){if(e.type!=='way'||!e.nodes)continue;const pts=e.nodes.map(id=>nodes.get(id)).filter(Boolean).map(n=>xy(n.lat,n.lon));if(pts.length<2)continue;
- if(e.tags?.building&&pts.length>=4){makeBuilding(pts,e.tags);buildings++}
- else if(e.tags?.highway&&pts.length>=2){roadLine(pts,({motorway:13,trunk:12,primary:11,secondary:9,tertiary:7,residential:5,service:3}[e.tags.highway]||5));roads++}
+function mapError(msg){loading.innerHTML='<div class="loadbox"><h1>MAP DATA NOT AVAILABLE</h1><p>'+msg+'</p><p>No fake streets or buildings were generated. Please reload later when the map service is responding.</p><button id="retry" style="padding:10px 18px;background:#e8b75b;border:0;border-radius:8px;font-weight:800">RETRY MAP</button></div>';$ ('#retry').onclick=()=>location.reload()}
+async function loadMap(){
+ const bbox='-1.299,36.805,-1.268,36.840';
+ const query='[out:json][timeout:45];(way["building"]('+bbox+');way["highway"]('+bbox+'););out tags geom;';
+ const endpoints=['https://overpass.kumi.systems/api/interpreter','https://overpass-api.de/api/interpreter'];let data=null,lastError=null;
+ for(const endpoint of endpoints){try{const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),50000);const res=await fetch(endpoint+'?data='+encodeURIComponent(query),{signal:ctrl.signal});clearTimeout(t);if(!res.ok)throw Error('Map server returned '+res.status);data=await res.json();if(data.elements?.length)break;throw Error('No mapped objects returned')}catch(e){lastError=e}}
+ if(!data?.elements?.length)throw lastError||Error('No map features returned');
+ let b=0,r=0,w=0;
+ for(const el of data.elements){if(el.type!=='way'||!el.geometry)continue;const pts=el.geometry.map(n=>toWorld(n.lat,n.lon));
+ if(el.tags?.building){addBuilding(pts,el.tags);b++}
+ else if(el.tags?.highway){if(['footway','path','pedestrian','steps','cycleway'].includes(el.tags.highway)){addWalkway(pts,el.tags);w++}else{addRoad(pts,el.tags);r++}}
  }
- if(buildings<10||roads<5)throw Error('not enough map features');return {buildings,roads};
- }catch(e){clearTimeout(timer);console.warn('Using local city fallback:',e);makeFallback();return {buildings:interactables.length,roads:0,fallback:true}}
-}
-function addStreetDetails(){// street lamps and planted verges create depth without expensive assets
- for(let i=0;i<34;i++){const x=(Math.random()-.5)*420,z=(Math.random()-.5)*420;if(Math.random()>.5){const trunk=box(.35,2.8,.35,mats.brick,x,1.4,z);const crown=new THREE.Mesh(new THREE.SphereGeometry(2.1,7,6),mats.green);crown.position.set(x,4,z);city.add(crown)}}
+ if(b<5||r<3)throw Error('The map provider returned incomplete Nairobi coverage.');
+ const terrain=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),M.terrain);terrain.rotation.x=-Math.PI/2;terrain.position.y=-.18;scene.add(terrain);
+ return {buildings:b,roads:r,walkways:w};
 }
 const player=new THREE.Group();scene.add(player);
-const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,7),new THREE.MeshStandardMaterial({color:0x273b48,roughness:.9}));body.position.y=1.12;player.add(body);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.31,10,8),new THREE.MeshStandardMaterial({color:0x895f45,roughness:1}));head.position.y=1.95;player.add(head);
-const legs=new THREE.Group();player.add(legs);const legMat=new THREE.MeshStandardMaterial({color:0x242b31});for(const x of [-.19,.19]){const l=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.58,3,5),legMat);l.position.set(x,.42,0);legs.add(l)}
-player.position.set(0,0,7);
-let yaw=0,pitch=.25,moveX=0,moveZ=0,running=false,inside=false,nearNpc=null,nearBuilding=null,dialogOpen=false,elapsed=0;
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.78,4,7),new THREE.MeshStandardMaterial({color:0x293c49}));torso.position.y=1.08;player.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.25,10,8),new THREE.MeshStandardMaterial({color:0x895f45}));head.position.y=1.82;player.add(head);
+const legs=new THREE.Group();player.add(legs);for(const x of [-.15,.15]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.48,3,5),M.dark);leg.position.set(x,.38,0);legs.add(leg)}
+let yaw=0,pitch=.22,distance=8,moveX=0,moveZ=0,running=false,inside=false,dialogOpen=false,elapsed=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function addNPC(x,z,name,line,color=0x9b694b){const g=new THREE.Group();const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.65,4,7),new THREE.MeshStandardMaterial({color}));torso.position.y=1;g.add(torso);const h=new THREE.Mesh(new THREE.SphereGeometry(.26,9,7),new THREE.MeshStandardMaterial({color:0x895f45}));h.position.y=1.7;g.add(h);g.position.set(x,0,z);scene.add(g);npcs.push({group:g,name,line,position:g.position});}
-addNPC(8,1,'Wanjiku','Sasa! Karibu Nairobi. The CBD is always moving. I can show you where to find work if you keep exploring.');
-addNPC(-10,-8,'Kamau','Habari yako? These streets connect the old city to the newer business district. Watch out for traffic!');
-addNPC(15,-16,'Achieng','There are many opportunities in this city. Start by exploring the neighbourhood and talking to people.');
-function toast(t){const el=document.querySelector('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2400)}
-function dialogue(name,line){document.querySelector('#speaker').textContent=name;document.querySelector('#words').textContent=line;document.querySelector('#dialogue').style.display='block';dialogOpen=true}
-document.querySelector('#closeDialog').onclick=()=>{document.querySelector('#dialogue').style.display='none';dialogOpen=false};
-function nearest(list,max){let best=null,dist=max;for(const item of list){const d=player.position.distanceTo(item.position);if(d<dist){dist=d;best=item}}return best}
-function interactTalk(){const n=nearest(npcs,5);if(n)dialogue(n.name,n.line);else toast('Move closer to a person to talk.')}
-function enterBuilding(){if(inside){inside=false;player.position.set(0,0,7);scene.getObjectByName('interiorRoom')?.removeFromParent();toast('You stepped back onto the street.');return}
- const b=nearest(interactables,9);if(!b){toast('Get closer to a building to enter.');return}
- inside=true;const room=new THREE.Group();room.name='interiorRoom';scene.add(room);const floor=box(20,.3,20,new THREE.MeshStandardMaterial({color:0x7b7568}),0,-.2,0,room);const wallMat=new THREE.MeshStandardMaterial({color:0xc7bca8});
- box(20,5,.35,wallMat,0,2.3,-10,room);box(.35,5,20,wallMat,-10,2.3,0,room);box(.35,5,20,wallMat,10,2.3,0,room);box(20,5,.35,wallMat,0,2.3,10,room);
- box(4,1,.7,mats.dark,0,.55,-4,room);box(1,.8,1,mats.brick,-6,.4,3,room);
- const lamp=new THREE.PointLight(0xffd9a3,24,28);lamp.position.set(0,4,0);room.add(lamp);
- player.position.set(0,0,2);toast('Entered: '+b.name+' · Tap ENTER to leave');}
-document.querySelector('#talk').onclick=interactTalk;document.querySelector('#enter').onclick=enterBuilding;
-document.querySelector('#run').onpointerdown=()=>running=true;document.querySelector('#run').onpointerup=()=>running=false;document.querySelector('#run').onpointerleave=()=>running=false;
-const stick=document.querySelector('#stick'),knob=document.querySelector('#knob');let stickId=null;
-function setStick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=42,k=Math.min(1,max/(len||1));moveX=dx*k/max;moveZ=dy*k/max;knob.style.transform='translate('+moveX*42+'px,'+moveZ*42+'px)'}
-stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);setStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)setStick(e)});function stopStick(e){if(e.pointerId===stickId){stickId=null;moveX=0;moveZ=0;knob.style.transform='translate(0,0)'}}stick.addEventListener('pointerup',stopStick);stick.addEventListener('pointercancel',stopStick);
-const look=document.querySelector('#look');let lookId=null,lastX=0,lastY=0;
-look.addEventListener('pointerdown',e=>{lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;look.setPointerCapture(lookId)});
-look.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=clamp(pitch+dy*.003,-.08,.85)});
-look.addEventListener('pointerup',()=>lookId=null);look.addEventListener('pointercancel',()=>lookId=null);
-addEventListener('keydown',e=>{if(e.key==='w'||e.key==='ArrowUp')moveZ=-1;if(e.key==='s'||e.key==='ArrowDown')moveZ=1;if(e.key==='a'||e.key==='ArrowLeft')moveX=-1;if(e.key==='d'||e.key==='ArrowRight')moveX=1;if(e.key==='Shift')running=true;if(e.key==='e')enterBuilding();if(e.key==='f')interactTalk()});
+function addNPC(x,z,name,line){const g=new THREE.Group(),m=new THREE.Mesh(new THREE.CapsuleGeometry(.3,.7,4,7),new THREE.MeshStandardMaterial({color:0x9b704f}));m.position.y=1;g.add(m);const h=new THREE.Mesh(new THREE.SphereGeometry(.22,9,7),new THREE.MeshStandardMaterial({color:0x875d45}));h.position.y=1.67;g.add(h);g.position.set(x,0,z);scene.add(g);npcs.push({group:g,name,line,position:g.position})}
+function nearest(list,range){let best=null,dist=range;for(const o of list){const d=player.position.distanceTo(o.position);if(d<dist){dist=d;best=o}}return best}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.display='none',2200)}
+function say(n){$('#speaker').textContent=n.name;$('#words').textContent=n.line;$('#dialogue').style.display='block';dialogOpen=true}
+$('#closeDialog').onclick=()=>{$('#dialogue').style.display='none';dialogOpen=false};
+$('#talk').onclick=()=>{const n=nearest(npcs,5);if(n)say(n);else toast('No mapped character nearby yet.')};
+function enterBuilding(){if(inside){inside=false;$('#interior')?.remove();player.position.set(spawn.x,0,spawn.z);toast('Back outside');return}const b=nearest(buildings,8);if(!b){toast('Move closer to a mapped building.');return}inside=true;const room=new THREE.Group();room.name='interior';room.position.set(0,0,0);scene.add(room);addBox(16,.2,16,M.building,0,-.1,0,room);const wall=new THREE.MeshStandardMaterial({color:0xc7bca8});addBox(16,4,.25,wall,0,2,-8,room);addBox(.25,4,16,wall,-8,2,0,room);addBox(.25,4,16,wall,8,2,0,room);addBox(16,4,.25,wall,0,2,8,room);player.position.set(0,0,1);toast('Entered a sample interior · ENTER to exit')}
+$('#enter').onclick=enterBuilding;
+const stick=$('#stick'),knob=$('#knob');let stickId=null;
+function readStick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,L=Math.hypot(dx,dy),k=Math.min(1,43/(L||1));moveX=dx*k/43;moveZ=dy*k/43;knob.style.transform='translate('+moveX*43+'px,'+moveZ*43+'px)'}
+stick.onpointerdown=e=>{stickId=e.pointerId;stick.setPointerCapture(e.pointerId);readStick(e)};stick.onpointermove=e=>{if(e.pointerId===stickId)readStick(e)};function releaseStick(e){if(e.pointerId===stickId){stickId=null;moveX=moveZ=0;knob.style.transform='translate(0,0)'}}stick.onpointerup=releaseStick;stick.onpointercancel=releaseStick;
+const look=$('#look');let lookId=null,lastX=0,lastY=0;
+look.onpointerdown=e=>{lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;look.setPointerCapture(e.pointerId)};
+look.onpointermove=e=>{if(e.pointerId!==lookId)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.005;pitch=clamp(pitch+dy*.004,-.12,.95)};
+look.onpointerup=()=>lookId=null;look.onpointercancel=()=>lookId=null;
+$('#run').onpointerdown=()=>running=true;$('#run').onpointerup=()=>running=false;$('#run').onpointercancel=()=>running=false;
+addEventListener('keydown',e=>{if(e.key==='w'||e.key==='ArrowUp')moveZ=-1;if(e.key==='s'||e.key==='ArrowDown')moveZ=1;if(e.key==='a'||e.key==='ArrowLeft')moveX=-1;if(e.key==='d'||e.key==='ArrowRight')moveX=1;if(e.key==='Shift')running=true;if(e.key==='e')enterBuilding();if(e.key==='f')$('#talk').click()});
 addEventListener('keyup',e=>{if(['w','s','ArrowUp','ArrowDown'].includes(e.key))moveZ=0;if(['a','d','ArrowLeft','ArrowRight'].includes(e.key))moveX=0;if(e.key==='Shift')running=false});
-function update(dt){if(dialogOpen)return;const speed=running?13:6.5;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const dir=forward.multiplyScalar(-moveZ).add(right.multiplyScalar(moveX));if(dir.lengthSq()>1)dir.normalize();player.position.addScaledVector(dir,speed*dt);if(dir.lengthSq()>.01){player.rotation.y=Math.atan2(dir.x,dir.z);legs.children.forEach((l,i)=>l.rotation.x=Math.sin(elapsed*11+i*Math.PI)*.55)}else legs.children.forEach(l=>l.rotation.x*=.7);
- if(!inside){player.position.x=clamp(player.position.x,-500,500);player.position.z=clamp(player.position.z,-500,500)}
- const target=new THREE.Vector3(player.position.x+Math.sin(yaw)*10,player.position.y+5.5+pitch*8,player.position.z+Math.cos(yaw)*10);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1.2,player.position.z);
- nearNpc=nearest(npcs,5);nearBuilding=nearest(interactables,9);document.querySelector('#hint').textContent=nearNpc?'TALK: '+nearNpc.name:nearBuilding?'ENTER: '+nearBuilding.name:'Explore · Talk to people · Discover the city';
+const spawn={x:0,z:0};
+function update(dt){if(!dialogOpen&&!inside){const speed=running?10:4.5;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const dir=forward.multiplyScalar(-moveZ).add(right.multiplyScalar(moveX));if(dir.lengthSq()>1)dir.normalize();const next=player.position.clone().addScaledVector(dir,speed*dt);const candidate={x:next.x,z:next.z};if(!buildingPolys.some(p=>polygonContains(candidate,p)))player.position.copy(next);if(dir.lengthSq()>.01){player.rotation.y=Math.atan2(dir.x,dir.z);legs.children.forEach((l,i)=>l.rotation.x=Math.sin(elapsed*10+i*Math.PI)*.45)}else legs.children.forEach(l=>l.rotation.x*=.7)}
+ const target=new THREE.Vector3(player.position.x+Math.sin(yaw)*distance,player.position.y+2.3+pitch*8,player.position.z+Math.cos(yaw)*distance);camera.position.lerp(target,1-Math.pow(.0008,dt));camera.lookAt(player.position.x,player.position.y+1.15,player.position.z);
+ const n=nearest(npcs,5),b=nearest(buildings,8);$('#hint').textContent=n?'TALK · '+n.name:b?'ENTER · '+b.name:'Joystick: move · Drag screen: rotate camera';
 }
-let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.04);last=now;elapsed+=dt;update(dt);renderer.render(scene,camera);document.querySelector('#clock').textContent='DAY 01 · '+String(8+Math.floor(elapsed/60)%12).padStart(2,'0')+':'+String(Math.floor(elapsed)%60).padStart(2,'0')}
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});
-try{const result=await loadOSM();addStreetDetails();document.querySelector('#zone').textContent=result.fallback?'NAIROBI · CITY DISTRICT':'NAIROBI CBD · OPEN STREET MAP';loading.style.display='none';document.querySelector('#start').style.display='flex';document.querySelector('#begin').onclick=()=>{document.querySelector('#start').style.display='none';toast('You are in Nairobi. Explore the streets!')};document.querySelector('#hint').textContent=result.fallback?'Local city map loaded':'Loaded '+result.buildings+' buildings · '+result.roads+' roads';}
-catch(e){console.error(e);loading.innerHTML='<div class="loadbox"><h1>COULD NOT START</h1><p>This browser could not load the 3D engine. Check your connection and reload.</p></div>'}
-camera.position.set(0,7,17);camera.lookAt(0,0,0);requestAnimationFrame(loop);
-</script>
-</body>
-</html>
+let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.04);last=now;elapsed+=dt;update(dt);renderer.render(scene,camera);$('#clock').textContent='DAY 01 · '+String(8+Math.floor(elapsed/60)%12).padStart(2,'0')+':'+String(Math.floor(elapsed)%60).padStart(2,'0')}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35))}addEventListener('resize',resize);
+$('#begin').onclick=async()=>{try{if(screen.orientation?.lock)await screen.orientation.lock('landscape')}catch(e){}$('#start').style.display='none';toast('Use the joystick to walk. Drag the screen to orbit the camera.')};
+try{const stats=await loadMap();spawn.x=0;spawn.z=0;player.position.set(spawn.x,0,spawn.z);$('#zone').textContent='NAIROBI CBD · REAL MAP GEOMETRY';$('#hint').textContent=stats.buildings+' buildings · '+stats.roads+' roads · '+stats.walkways+' paths';loading.style.display='none';$('#start').style.display='flex';}
+catch(e){console.error(e);mapError('The live map service could not provide the required real building and road geometry. '+(e.message||''))}
+camera.position.set(0,6,10);camera.lookAt(0,1,0);requestAnimationFrame(frame);
+</script></body></html>
