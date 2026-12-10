@@ -16,7 +16,7 @@
 #knob{position:absolute;left:34px;top:34px;width:46px;height:46px;border-radius:50%;background:#e8b75bd9;border:2px solid #fff}
 .actions{display:flex;gap:8px;align-items:flex-end;pointer-events:auto}.action{width:54px;height:54px;border-radius:50%;color:white;font-weight:800;font-size:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:manipulation}.action span{font-size:17px;color:var(--gold)}#run{width:62px;height:62px}
 #dialogue{display:none;position:absolute;bottom:174px;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 24px));padding:13px;border:1px solid #e8b75b99;border-radius:13px;background:#101a20f2;pointer-events:auto}
-#dialogue b{color:var(--gold);font-size:12px}#dialogue p{font-size:12px;line-height:1.4;margin:6px 0;color:#e1e8e8}#dialogue button,#begin{border:0;border-radius:8px;background:var(--gold);padding:9px 14px;font-weight:900}
+#fullscreen{position:fixed;z-index:7;top:max(10px,env(safe-area-inset-top));right:12px;padding:9px 12px;border:1px solid #ffffff55;border-radius:10px;background:#101a20e8;color:#fff;font-weight:800;font-size:11px;pointer-events:auto;touch-action:manipulation}#dialogue b{color:var(--gold);font-size:12px}#dialogue p{font-size:12px;line-height:1.4;margin:6px 0;color:#e1e8e8}#dialogue button,#begin{border:0;border-radius:8px;background:var(--gold);padding:9px 14px;font-weight:900}
 #loading,#start,#portrait{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:22px;text-align:center;background:linear-gradient(145deg,#132329,#263c37);color:white}
 .loadbox{max-width:390px}.loadbox h1{font-size:24px;letter-spacing:.12em}.loadbox p{font-size:13px;line-height:1.5;color:#c6d2d0}.bar{height:4px;background:#ffffff22;margin-top:18px;border-radius:5px;overflow:hidden}.bar i{display:block;width:30%;height:100%;background:var(--gold);animation:load 1.4s infinite alternate}@keyframes load{to{width:95%}}
 #start{display:none;background:#081116bb;z-index:8}.card{max-width:410px;padding:20px;border-radius:16px;background:#101a20f2;border:1px solid #e8b75b88}.card p{font-size:13px;color:#c7d2d1;line-height:1.5}
@@ -26,7 +26,7 @@
 @media(orientation:portrait){#portrait{display:flex}}
 @media(orientation:landscape) and (max-height:500px){#controls{height:110px}#stick{width:90px;height:90px}#knob{left:22px;top:22px}#look{inset:85px 0 125px 42%}#dialogue{bottom:125px}.top{top:6px}}
 </style></head><body>
-<div id="game"></div><div id="hud">
+<div id="game"></div><button id="fullscreen" type="button">⛶ FULL SCREEN</button><div id="hud">
 <div class="top"><div class="brand"><b>NAIROBI LIFE</b><small>REAL-WORLD MAP FOUNDATION</small></div><div class="stats">CASH <strong>KSh 1,500</strong><br><span id="clock">DAY 01 · 08:00</span></div></div>
 <div id="zone">NAIROBI CBD · MAP DATA</div><div id="hint">Left joystick: move · Drag right: rotate camera</div>
 <div id="look" aria-label="Drag to rotate camera"></div>
@@ -34,7 +34,21 @@
 <div id="dialogue"><b id="speaker"></b><p id="words"></p><button id="closeDialog">CONTINUE</button></div><div id="toast"></div><div id="credits">Map geometry: © OpenStreetMap contributors</div></div>
 <div id="loading"><div class="loadbox"><h1>NAIROBI LIFE</h1><p>Loading mapped Nairobi roads and building footprints.<br>No invented road grid or fallback buildings will be added.</p><div class="bar"><i></i></div></div></div>
 <div id="portrait"><div class="portrait-card"><div class="rotate">↻</div><h2>Rotate your phone</h2><p>Nairobi Life is designed for landscape mode. Turn your phone sideways to continue.</p></div></div>
-<div id="start"><div class="card"><h2>Welcome to Nairobi CBD</h2><p>This build uses real OpenStreetMap road and building geometry. Some buildings do not have verified height data, so their height is only an estimate. Use the joystick to move and drag the right side to orbit the camera.</p><button id="begin">ENTER THE CITY</button></div></div>
+<div id="start"><div class="card"><h2>Welcome to Nairobi CBD</h2><p>This build uses real OpenStreetMap road and building geometry. Some buildings do not have verified height data, so their height is only an estimate. Use the joystick to move and drag the right side to orbit the camera.</p><button id="begin">ENTER THE CITY</button><button id="startFull" style="margin:8px 0 0 8px;border:1px solid #ffffff66;border-radius:8px;background:#263b40;color:white;padding:9px 14px;font-weight:800">⛶ FULL SCREEN</button></div></div>
+<script>
+(function(){
+ const loading=document.getElementById('loading');
+ let failed=false;
+ function showFailure(message){
+  if(failed || !loading || loading.style.display==='none') return;
+  failed=true;
+  loading.innerHTML='<div class="loadbox"><h1>GAME DID NOT FINISH LOADING</h1><p>'+String(message||'A browser or network error stopped the game.').replace(/[<>&"]/g,'')+'</p><p>Check your connection, then reload. The game will not create fake map data.</p><button onclick="location.reload()" style="padding:10px 18px;background:#e8b75b;border:0;border-radius:8px;font-weight:800">RELOAD GAME</button></div>';
+ }
+ window.addEventListener('error',e=>showFailure(e.message||'A game script failed to load.'));
+ window.addEventListener('unhandledrejection',e=>showFailure(e.reason?.message||'A game resource failed to load.'));
+ setTimeout(()=>showFailure('The map or 3D engine took too long to respond.'),75000);
+})();
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=s=>document.querySelector(s),root=$('#game'),loading=$('#loading');
@@ -63,7 +77,7 @@ async function loadMap(){
  const bbox='-1.299,36.805,-1.268,36.840';
  const query='[out:json][timeout:45];(way["building"]('+bbox+');way["highway"]('+bbox+'););out tags geom;';
  const endpoints=['https://overpass.kumi.systems/api/interpreter','https://overpass-api.de/api/interpreter'];let data=null,lastError=null;
- for(const endpoint of endpoints){try{const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),50000);const res=await fetch(endpoint+'?data='+encodeURIComponent(query),{signal:ctrl.signal});clearTimeout(t);if(!res.ok)throw Error('Map server returned '+res.status);data=await res.json();if(data.elements?.length)break;throw Error('No mapped objects returned')}catch(e){lastError=e}}
+ for(const endpoint of endpoints){try{const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),22000);const res=await fetch(endpoint+'?data='+encodeURIComponent(query),{signal:ctrl.signal});clearTimeout(t);if(!res.ok)throw Error('Map server returned '+res.status);data=await res.json();if(data.elements?.length)break;throw Error('No mapped objects returned')}catch(e){lastError=e}}
  if(!data?.elements?.length)throw lastError||Error('No map features returned');
  let b=0,r=0,w=0;
  for(const el of data.elements){if(el.type!=='way'||!el.geometry)continue;const pts=el.geometry.map(n=>toWorld(n.lat,n.lon));
@@ -106,7 +120,16 @@ function update(dt){if(!dialogOpen&&!inside){const speed=running?10:4.5;const fo
 }
 let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.04);last=now;elapsed+=dt;update(dt);renderer.render(scene,camera);$('#clock').textContent='DAY 01 · '+String(8+Math.floor(elapsed/60)%12).padStart(2,'0')+':'+String(Math.floor(elapsed)%60).padStart(2,'0')}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35))}addEventListener('resize',resize);
-$('#begin').onclick=async()=>{try{if(screen.orientation?.lock)await screen.orientation.lock('landscape')}catch(e){}$('#start').style.display='none';toast('Use the joystick to walk. Drag the screen to orbit the camera.')};
+async function enterImmersive(){
+ try{
+  if(!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({navigationUI:'hide'});
+ }catch(e){toast('Browser fullscreen is unavailable. Use Chrome menu → Add to Home screen for an app-like full display.')}
+ try{if(screen.orientation?.lock)await screen.orientation.lock('landscape')}catch(e){}
+}
+$('#fullscreen').onclick=enterImmersive;
+$('#startFull').onclick=enterImmersive;
+document.addEventListener('fullscreenchange',()=>{$('#fullscreen').textContent=document.fullscreenElement?'⤢ EXIT FULL':'⛶ FULL SCREEN'});
+$('#begin').onclick=async()=>{await enterImmersive();$('#start').style.display='none';toast('Use the joystick to walk. Drag the screen to orbit the camera.')};
 try{const stats=await loadMap();placeMappedPeople();$('#zone').textContent='NAIROBI CBD · REAL MAP GEOMETRY';$('#hint').textContent=stats.buildings+' buildings · '+stats.roads+' roads · '+stats.walkways+' paths';loading.style.display='none';$('#start').style.display='flex';}
 catch(e){console.error(e);mapError('The live map service could not provide the required real building and road geometry. '+(e.message||''))}
 camera.position.set(0,6,10);camera.lookAt(0,1,0);requestAnimationFrame(frame);
